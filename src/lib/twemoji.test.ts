@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import Twemoji from './twemoji';
 
 const SRC = join(__dirname, '..');
 const WRAPPER = 'lib/twemoji.ts';
+
+// Путь от src через «/»: на Windows relative() отдаёт обратные слэши.
+const fromSrc = (file: string) => relative(SRC, file).split(sep).join('/');
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -24,9 +27,9 @@ describe('twemoji', () => {
   // прямой импорт 'react-twemoji' в продакшене даёт объект модуля и React #130.
   it('react-twemoji импортируется только через обёртку', () => {
     const offenders = sourceFiles(SRC)
-      .filter((file) => relative(SRC, file) !== WRAPPER)
+      .filter((file) => fromSrc(file) !== WRAPPER)
       .filter((file) => /from ['"]react-twemoji['"]/.test(readFileSync(file, 'utf8')))
-      .map((file) => relative(SRC, file));
+      .map(fromSrc);
     expect(offenders).toEqual([]);
   });
 });

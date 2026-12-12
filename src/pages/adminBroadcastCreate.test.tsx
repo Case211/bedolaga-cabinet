@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlatformProvider } from '@/platform/PlatformProvider';
 
 /**
@@ -37,6 +37,12 @@ vi.mock('../api/adminBroadcasts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/adminBroadcasts')>();
   return { ...actual, adminBroadcastsApi: { ...actual.adminBroadcastsApi, ...api } };
 });
+
+// Страница тянет редактор (tiptap): под нагрузкой холодная загрузка модуля не
+// укладывается в 5 с первого теста. Грузим её заранее, со своим таймаутом.
+beforeAll(async () => {
+  await import('./AdminBroadcastCreate');
+}, 30_000);
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
